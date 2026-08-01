@@ -1,5 +1,6 @@
 package com.mobdeve.yourname.exercise3lifecyclesp
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
@@ -17,10 +18,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var recyclerView: RecyclerView
     private lateinit var myAdapter: MyAdapter
 
-    // Indicators for what Layout should be used or if the like buttons should be hidden
-    private val recyclerViewDefaultView = LayoutType.LINEAR_VIEW_TYPE.ordinal // int of LayoutType.LINEAR_VIEW_TYPE (default) or LayoutType.GRID_VIEW_TYPE
-    private val hideLikeButtons = false // true = hide buttons; false = shown buttons (default)
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -30,15 +27,38 @@ class MainActivity : AppCompatActivity() {
         this.recyclerView = findViewById(R.id.recyclerView)
         this.myAdapter = MyAdapter(this.data)
 
-        // Set the layout manager according to the default view
-        this.recyclerView.layoutManager = getLayoutManager(this.recyclerViewDefaultView)
-
-        // Initialize the view type and hide like button settings
-        this.myAdapter.setViewType(this.recyclerViewDefaultView)
-        this.myAdapter.setHideLikeBtn(this.hideLikeButtons)
-
-        // Sets the adapter of the recycler view
+        // Sets the adapter of the recycler view. The layout manager and the adapter's
+        // view-type / hide-like settings are (re)applied in onStart, since those come
+        // from SharedPreferences and may have changed while the user was in Settings.
         this.recyclerView.adapter = this.myAdapter
+    }
+
+    /*
+     * Reading of the saved settings is done in onStart so that when the user returns from
+     * the SettingsActivity (which calls onStart again), the feed reflects the latest choices.
+     * This follows the Activity lifecycle guidance: read persisted preferences in onStart.
+     * */
+    override fun onStart() {
+        super.onStart()
+        applySettings()
+    }
+
+    /*
+     * Pull the saved view type and hide-like flag from SharedPreferences, then apply them
+     * to the RecyclerView's layout manager and the adapter.
+     * */
+    private fun applySettings() {
+        val sp = getSharedPreferences(SettingsPrefs.SP_FILE_NAME, Context.MODE_PRIVATE)
+        val viewType = sp.getInt(SettingsPrefs.VIEW_TYPE_KEY, SettingsPrefs.DEFAULT_VIEW_TYPE)
+        val hideLikeButtons = sp.getBoolean(SettingsPrefs.HIDE_LIKE_KEY, SettingsPrefs.DEFAULT_HIDE_LIKE)
+
+        // Apply the layout manager (linear feed vs 2-column grid)
+        this.recyclerView.layoutManager = getLayoutManager(viewType)
+
+        // Push the settings into the adapter and rebuild the item views
+        this.myAdapter.setViewType(viewType)
+        this.myAdapter.setHideLikeBtn(hideLikeButtons)
+        this.myAdapter.notifyDataSetChanged()
     }
 
     /*

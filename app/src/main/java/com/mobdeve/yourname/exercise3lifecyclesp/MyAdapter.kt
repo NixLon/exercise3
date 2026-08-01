@@ -3,7 +3,7 @@ package com.mobdeve.yourname.exercise3lifecyclesp
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageButton
+import android.widget.ImageView
 import androidx.recyclerview.widget.RecyclerView
 
 class MyAdapter(private val data: ArrayList<PostModel>) : RecyclerView.Adapter<CustomViewHolder>() {
@@ -54,19 +54,14 @@ class MyAdapter(private val data: ArrayList<PostModel>) : RecyclerView.Adapter<C
         // Set the like button logic here
         holder.setLikeBtnOnClickListener { view ->
             if (data[holder.adapterPosition].liked) {
-                (view as ImageButton).setImageResource(R.drawable.ic_like_off_foreground)
+                (view as ImageView).setImageResource(R.drawable.ic_like_off_foreground)
                 data[holder.adapterPosition].liked = false
             } else {
-                (view as ImageButton).setImageResource(R.drawable.ic_like_on_foreground)
+                (view as ImageView).setImageResource(R.drawable.ic_like_on_foreground)
                 data[holder.adapterPosition].liked = true
             }
         }
 
-        // Hide or display the like button (regardless of viewType) based on hideLikeBtn
-        if (hideLikeBtn!!)
-            holder.setLikeBtnVisibility(View.GONE)
-        else
-            holder.setLikeBtnVisibility(View.VISIBLE)
         return holder
     }
 
@@ -76,6 +71,15 @@ class MyAdapter(private val data: ArrayList<PostModel>) : RecyclerView.Adapter<C
      * */
     override fun onBindViewHolder(holder: CustomViewHolder, position: Int) {
         holder.bindData(data[position])
+
+        // Hide or display the like button (regardless of viewType) based on hideLikeBtn.
+        // Done here (not just in onCreateViewHolder) so that recycled ViewHolders also
+        // reflect the current setting after the user changes it and returns from Settings.
+        // Defaults to shown if the flag hasn't been set yet.
+        if (hideLikeBtn == true)
+            holder.setLikeBtnVisibility(View.GONE)
+        else
+            holder.setLikeBtnVisibility(View.VISIBLE)
     }
 
     /*
